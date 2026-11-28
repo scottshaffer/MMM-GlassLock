@@ -1,0 +1,307 @@
+/* MMM-GlassLock.css
+ * Full-screen blur + liquid-glass PIN keypad. The panel uses the same glass recipe as
+ * MMM-GlassClock / MMM-GlassTempest; colors follow the theme variables and body.mm-day.
+ */
+
+/* === Overlay: blurs everything beneath it === */
+.MMM-GlassLock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mm-text, #e9edf5);
+  font-family: "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", -apple-system, system-ui, sans-serif;
+  background: rgba(6, 12, 32, var(--gl-dim, 0.25));
+  backdrop-filter: blur(var(--gl-blur, 28px)) saturate(120%);
+  -webkit-backdrop-filter: blur(var(--gl-blur, 28px)) saturate(120%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  cursor: default;
+}
+
+.MMM-GlassLock-overlay.gl-show {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.3s ease, visibility 0s;
+}
+
+body.mm-day .MMM-GlassLock-overlay {
+  background: rgba(255, 255, 255, calc(var(--gl-dim, 0.25) * 0.8));
+  color: var(--mm-text, #1d2433);
+}
+
+/* Freeze animations under the blur so the Pi isn't re-blurring a moving picture every frame. */
+body.gl-locked > .region *,
+body.gl-locked > .region *::before,
+body.gl-locked > .region *::after {
+  animation-play-state: paused !important;
+}
+
+/* === Glass panel === */
+.MMM-GlassLock-overlay .gl-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 360px;
+  padding: 26px 28px 22px;
+  border-radius: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 24px 70px rgba(0, 12, 48, 0.45),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
+    radial-gradient(120% 120% at 12% 12%, rgba(134, 239, 255, 0.3), rgba(37, 99, 235, 0)),
+    radial-gradient(140% 140% at 88% 18%, rgba(224, 231, 255, 0.26), rgba(99, 102, 241, 0));
+  overflow: hidden;
+  transform: scale(0.96);
+  transition: transform 0.35s ease;
+}
+
+.MMM-GlassLock-overlay.gl-show .gl-panel {
+  transform: scale(1);
+}
+
+body.mm-day .MMM-GlassLock-overlay .gl-panel {
+  border-color: rgba(255, 255, 255, 0.7);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.38)),
+    radial-gradient(120% 120% at 12% 12%, rgba(134, 239, 255, 0.28), rgba(37, 99, 235, 0));
+  box-shadow: 0 24px 60px rgba(30, 40, 80, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.MMM-GlassLock-overlay .gl-panel::after {
+  content: "";
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  bottom: -170px;
+  right: -110px;
+  background:
+    radial-gradient(circle at 25% 30%, rgba(125, 211, 252, 0.6), rgba(14, 165, 233, 0.08)),
+    radial-gradient(circle at 80% 70%, rgba(129, 140, 248, 0.5), rgba(59, 130, 246, 0.1));
+  filter: blur(40px);
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.MMM-GlassLock-overlay .gl-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* === Clock === */
+.MMM-GlassLock-overlay .gl-time {
+  font-size: 64px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.MMM-GlassLock-overlay .gl-date {
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--mm-text-2, rgba(233, 237, 245, 0.75));
+}
+
+body.mm-day .MMM-GlassLock-overlay .gl-date {
+  color: var(--mm-text-2, rgba(29, 36, 51, 0.7));
+}
+
+/* === Prompt + dots === */
+.MMM-GlassLock-overlay .gl-icon {
+  width: 26px;
+  height: 26px;
+  margin-top: 18px;
+  color: var(--mm-accent-2, #7dd3fc);
+}
+
+body.mm-day .MMM-GlassLock-overlay .gl-icon {
+  color: var(--mm-accent-2, #2563eb);
+}
+
+.MMM-GlassLock-overlay .gl-icon svg,
+.MMM-GlassLock-overlay .gl-key svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.MMM-GlassLock-overlay .gl-prompt {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.4px;
+}
+
+.MMM-GlassLock-overlay .gl-dots {
+  display: flex;
+  gap: 14px;
+  margin: 14px 0 18px;
+}
+
+.MMM-GlassLock-overlay .gl-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.6px solid currentColor;
+  opacity: 0.8;
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+
+.MMM-GlassLock-overlay .gl-dot.gl-filled {
+  background: currentColor;
+  transform: scale(1.06);
+}
+
+.MMM-GlassLock-overlay .gl-dots.gl-error .gl-dot {
+  border-color: #f87171;
+  background: #f87171;
+}
+
+/* === Keypad === */
+.MMM-GlassLock-overlay .gl-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 84px);
+  gap: 14px 20px;
+  transition: opacity 0.2s ease;
+}
+
+.MMM-GlassLock-overlay .gl-pad.gl-disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.MMM-GlassLock-overlay .gl-key {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    inset 0 -8px 18px rgba(14, 165, 233, 0.12),
+    0 6px 18px rgba(0, 12, 48, 0.25);
+  color: inherit;
+  font: inherit;
+  font-size: 32px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+
+.MMM-GlassLock-overlay .gl-key.gl-pressed {
+  transform: scale(0.92);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.12));
+}
+
+.MMM-GlassLock-overlay .gl-key-fn {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.MMM-GlassLock-overlay .gl-key-fn svg {
+  width: 30px;
+  height: 30px;
+  margin: 0 auto;
+}
+
+body.mm-day .MMM-GlassLock-overlay .gl-key {
+  border-color: rgba(255, 255, 255, 0.85);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.5));
+  box-shadow: inset 0 1px 0 #fff, 0 6px 16px rgba(30, 40, 80, 0.14);
+}
+
+body.mm-day .MMM-GlassLock-overlay .gl-key-fn {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.MMM-GlassLock-overlay .gl-msg {
+  min-height: 20px;
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fca5a5;
+}
+
+body.mm-day .MMM-GlassLock-overlay .gl-msg {
+  color: #dc2626;
+}
+
+/* Wrong PIN */
+.MMM-GlassLock-overlay .gl-panel.gl-shake {
+  animation: gl-shake 0.45s ease;
+}
+
+@keyframes gl-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-12px); }
+  40% { transform: translateX(10px); }
+  60% { transform: translateX(-7px); }
+  80% { transform: translateX(4px); }
+}
+
+/* Pi: no glass-in-glass blur, quicker fades */
+.MMM-GlassLock-overlay.gl-pi .gl-panel::after {
+  display: none;
+}
+
+.MMM-GlassLock-overlay.gl-pi,
+.MMM-GlassLock-overlay.gl-pi .gl-panel {
+  transition-duration: 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .MMM-GlassLock-overlay .gl-panel.gl-shake { animation: none; }
+}
+
+/* === Lock button in the module's own slot === */
+.MMM-GlassLock .gl-lock-btn {
+  width: 52px;
+  height: 52px;
+  padding: 13px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(0, 12, 48, 0.25);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  color: var(--mm-text, #e9edf5);
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.MMM-GlassLock .gl-lock-btn:active {
+  transform: scale(0.92);
+}
+
+.MMM-GlassLock .gl-lock-btn svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+body.mm-day .MMM-GlassLock .gl-lock-btn {
+  border-color: rgba(255, 255, 255, 0.8);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.45));
+  color: var(--mm-text, #1d2433);
+}
