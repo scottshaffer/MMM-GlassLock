@@ -318,7 +318,13 @@ body.mm-day .MMM-GlassLock-overlay .gl-msg {
 }
 
 /* === Lock button in the module's own slot === */
+/* Block layout with no line box, so no text-line gap sits under the button. */
+.MMM-GlassLock .gl-slot {
+  line-height: 0;
+}
+
 .MMM-GlassLock .gl-lock-btn {
+  display: block;
   width: 52px;
   height: 52px;
   padding: 13px;

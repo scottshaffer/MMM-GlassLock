@@ -22,6 +22,23 @@ git clone https://github.com/scottshaffer/MMM-GlassLock
 
 No npm dependencies.
 
+### Sharing a corner with another button
+
+MagicMirror stacks modules that share a position, so the lock button and, say, MMM-DayTheme's
+preview button end up one above the other. To put them side by side on the bottom edge, add to
+`css/custom.css`:
+
+```css
+.region.bottom.left .container {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.region.bottom.left .container > .module {
+  margin: 0;
+}
+```
+
 ## Config
 
 ```js

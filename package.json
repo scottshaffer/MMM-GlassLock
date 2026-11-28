@@ -1,6 +1,6 @@
 {
   "name": "mmm-glasslock",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "MagicMirror liquid-glass PIN lock: blurs the mirror until a PIN is entered and re-locks when the screen saver turns the screen off.",
   "repository": {
     "type": "git",
