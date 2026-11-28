@@ -33,6 +33,12 @@
   transition: opacity 0.3s ease, visibility 0s;
 }
 
+/* Just unlocked: invisible, but still catching the finger that typed the last digit. */
+.MMM-GlassLock-overlay.gl-shield {
+  visibility: visible;
+  pointer-events: auto;
+}
+
 body.mm-day .MMM-GlassLock-overlay {
   background: rgba(255, 255, 255, calc(var(--gl-dim, 0.25) * 0.8));
   color: var(--mm-text, #1d2433);

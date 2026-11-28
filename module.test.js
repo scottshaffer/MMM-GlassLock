@@ -105,18 +105,32 @@ function setup(overrides = {}) {
   const body = new FakeElement("body");
   const sent = [];
   const sock = [];
+  const timers = [];
   const sandbox = {
     Module: { register: (n, d) => (sandbox.def = d) },
     Log: { info() {}, log() {}, warn() {}, error() {} },
     config: { language: "en-US", timeFormat: 12 },
-    window: { addEventListener() {} },
+    window: {
+      listeners: {},
+      addEventListener(ev, fn) {
+        (this.listeners[ev] = this.listeners[ev] || []).push(fn);
+      },
+      removeEventListener(ev, fn) {
+        this.listeners[ev] = (this.listeners[ev] || []).filter((f) => f !== fn);
+      },
+      fire(ev, extra = {}) {
+        const e = Object.assign({ stopped: false, cancelable: true, stopPropagation() { this.stopped = true; }, preventDefault() {} }, extra);
+        (this.listeners[ev] || []).slice().forEach((fn) => fn(e));
+        return e;
+      }
+    },
     navigator: { userAgent: "x86_64" },
     document: { createElement: (t) => new FakeElement(t), body },
     Intl,
     Date,
     Math,
-    setTimeout: () => 1,
-    clearTimeout() {}
+    setTimeout: (fn, ms) => (timers.push({ fn, ms }), timers.length),
+    clearTimeout: (id) => id && timers[id - 1] && (timers[id - 1].fn = () => {})
   };
   vm.createContext(sandbox);
   const file = path.join(__dirname, "MMM-GlassLock.js");
@@ -132,7 +146,7 @@ function setup(overrides = {}) {
   m.notificationReceived("DOM_OBJECTS_CREATED");
   const overlay = body.children[0];
   const key = (k) => overlay.find((e) => e.dataset && e.dataset.key === k);
-  return { m, body, overlay, sent, sock, key };
+  return { m, body, overlay, sent, sock, key, win: sandbox.window, timers };
 }
 
 test("locked at start: body blurred, overlay shown, PIN sent to helper", () => {
@@ -217,4 +231,21 @@ test("pi profile uses the static blur; live blur can be forced", () => {
   const live = setup({ performanceProfile: "pi", blurMode: "live" });
   assert.ok(!live.body.classList.contains("gl-blur-static"));
   assert.ok(live.overlay.classList.contains("gl-live"));
+});
+
+test("the finger that finishes the PIN can't tap through to the calendar", () => {
+  const { m, sock, key, win, overlay, timers } = setup({ tapShieldMs: 400 });
+  ["2", "4", "6"].forEach((k) => key(k).fire("pointerdown"));
+  win.fire("pointerdown", { pointerId: 7 }); // last finger goes down...
+  key("8").fire("pointerdown");
+  m.socketNotificationReceived("GLASSLOCK_RESULT", { id: sock[1][1].id, ok: true }); // ...unlock arrives first
+  assert.ok(!m.locked);
+  assert.ok(overlay.classList.contains("gl-shield"), "invisible overlay still catches the finger");
+  assert.ok(win.fire("pointerup", { pointerId: 7 }).stopped, "the lift is swallowed");
+  assert.ok(win.fire("click").stopped, "and so is the click made from it");
+  // the shield ends tapShieldMs after the release
+  const t = timers.filter((x) => x.ms === 400).pop();
+  t.fn();
+  assert.ok(!overlay.classList.contains("gl-shield"));
+  assert.ok(!win.fire("click").stopped, "later taps reach the mirror");
 });

@@ -50,6 +50,7 @@ No npm dependencies.
 | `locale` / `timeZone` | `null` | Locale and IANA zone for the lock-screen clock. |
 | `title` | `"Enter PIN"` | Prompt text. |
 | `showLockButton` | `true` | Glass lock button in the module's position. |
+| `tapShieldMs` | `400` | After unlocking, taps are ignored until the finger that typed the last digit lifts, plus this many ms, so it can't open a calendar event underneath. |
 | `performanceProfile` | `"auto"` | `auto` / `pi` / `full`. `pi` uses a lighter static blur and no key animations so taps respond instantly. Set `"pi"` explicitly if auto-detection misses your Pi. |
 | `blurMode` | `"auto"` | `static` blurs the mirror once and keeps it still (fast on a Pi). `live` uses `backdrop-filter`, which re-blurs the whole screen on every change and makes taps lag on a Pi. `auto` = `static` on the `pi` profile. |
 

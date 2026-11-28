@@ -27,6 +27,7 @@ Module.register("MMM-GlassLock", {
     timeZone: null, // IANA zone; null uses the system zone
     title: "Enter PIN",
     showLockButton: true, // small glass "lock" button in the module's position
+    tapShieldMs: 400, // after unlocking, ignore taps this long after the finger lifts
     performanceProfile: "auto", // auto | pi | full ("pi" = static blur, no key animation)
     blurMode: "auto" // auto | static | live. static blurs the mirror once (fast on a Pi);
     // live uses backdrop-filter, which re-blurs the whole screen on every change. auto = static on "pi"
@@ -126,7 +127,9 @@ Module.register("MMM-GlassLock", {
 
   lock(reason) {
     if (!this.enabled || !this.refs) return;
+    this._endShield();
     this._clearIdle();
+    Array.from(this.refs.pad.children).forEach((k) => k.classList.remove("gl-pressed"));
     this._clearEntry();
     this._message("");
     if (!this.locked) Log.info(`[${this.name}] Locked (${reason})`);
@@ -148,6 +151,7 @@ Module.register("MMM-GlassLock", {
     document.body.classList.remove("gl-locked", "gl-blur-static");
     this.refs.overlay.classList.remove("gl-show");
     this.refs.overlay.setAttribute("aria-hidden", "true");
+    this._shieldTap();
     clearTimeout(this.timers.clock);
     this._armIdle();
     this.sendNotification("GLASSLOCK_STATE", { locked: false });
@@ -226,6 +230,15 @@ Module.register("MMM-GlassLock", {
   _bindActivity() {
     if (this._activityBound) return;
     this._activityBound = true;
+    // Fingers/buttons currently down, so the unlock shield knows when the last tap is released.
+    this.pointersDown = new Set();
+    window.addEventListener("pointerdown", (e) => this.pointersDown.add(e.pointerId), true);
+    ["pointerup", "pointercancel"].forEach((ev) =>
+      window.addEventListener(ev, (e) => {
+        this.pointersDown.delete(e.pointerId);
+        if (this.shield && this.pointersDown.size === 0) this.shield.released();
+      }, true)
+    );
     const onAct = () => {
       if (!this.locked) this._armIdle();
     };
@@ -245,6 +258,49 @@ Module.register("MMM-GlassLock", {
       },
       true
     );
+  },
+
+  /* ---------- unlock shield ----------
+   * The PIN is complete on the last key's pointerdown and the unlock can arrive before that
+   * finger lifts. Without this, the lift (and the click the browser makes from it) would land on
+   * whatever is under the key - e.g. a calendar event. So after unlocking, the invisible overlay
+   * keeps catching input, and stray up/click events are swallowed, until every pointer is up
+   * plus `tapShieldMs` (capped at 3 s in case a pointerup never arrives).
+   */
+  _shieldTap() {
+    this._endShield();
+    const ov = this.refs.overlay;
+    const swallow = (e) => {
+      e.stopPropagation();
+      if (e.cancelable) e.preventDefault();
+    };
+    const events = ["click", "dblclick", "mouseup", "pointerup", "touchend", "contextmenu"];
+    events.forEach((ev) => window.addEventListener(ev, swallow, true));
+    ov.classList.add("gl-shield");
+    const ms = Math.max(0, Number(this.config.tapShieldMs) || 0);
+    const shield = {
+      timer: null,
+      cap: setTimeout(() => this._endShield(), 3000),
+      released: () => {
+        clearTimeout(shield.timer);
+        shield.timer = setTimeout(() => this._endShield(), ms);
+      },
+      end: () => {
+        clearTimeout(shield.timer);
+        clearTimeout(shield.cap);
+        events.forEach((ev) => window.removeEventListener(ev, swallow, true));
+        ov.classList.remove("gl-shield");
+      }
+    };
+    this.shield = shield;
+    if (!this.pointersDown || this.pointersDown.size === 0) shield.released();
+  },
+
+  _endShield() {
+    if (!this.shield) return;
+    const s = this.shield;
+    this.shield = null;
+    s.end();
   },
 
   _armIdle() {
