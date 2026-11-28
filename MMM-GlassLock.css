@@ -38,6 +38,19 @@ body.mm-day .MMM-GlassLock-overlay {
   color: var(--mm-text, #1d2433);
 }
 
+/* Static blur (default on a Pi): blur the regions themselves, once. Their animations are
+   paused below, so nothing under the overlay changes and the blur isn't recomputed when a key is
+   tapped; the overlay itself is just a tint. */
+body.gl-blur-static > .region {
+  filter: blur(var(--gl-blur, 18px));
+  will-change: filter;
+}
+
+.MMM-GlassLock-overlay.gl-static {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 /* Freeze animations under the blur so the Pi isn't re-blurring a moving picture every frame. */
 body.gl-locked > .region *,
 body.gl-locked > .region *::before,
@@ -259,14 +272,39 @@ body.mm-day .MMM-GlassLock-overlay .gl-msg {
   80% { transform: translateX(4px); }
 }
 
-/* Pi: no glass-in-glass blur, quicker fades */
+/* Pi: no glass-in-glass blur, and taps change only colors (no transitions or scaling), so a
+   tap repaints a few small keys instead of animating for several frames. The panel gets its own
+   layer so the wrong-PIN shake moves it without repainting anything. */
 .MMM-GlassLock-overlay.gl-pi .gl-panel::after {
   display: none;
 }
 
-.MMM-GlassLock-overlay.gl-pi,
+.MMM-GlassLock-overlay.gl-pi {
+  transition: opacity 0.15s ease, visibility 0s linear 0.15s;
+}
+
+.MMM-GlassLock-overlay.gl-pi.gl-show {
+  transition: opacity 0.15s ease, visibility 0s;
+}
+
 .MMM-GlassLock-overlay.gl-pi .gl-panel {
-  transition-duration: 0.2s;
+  transform: none;
+  transition: none;
+  will-change: transform;
+  box-shadow: 0 16px 40px rgba(0, 12, 48, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.MMM-GlassLock-overlay.gl-pi .gl-key,
+.MMM-GlassLock-overlay.gl-pi .gl-dot {
+  transition: none;
+}
+
+.MMM-GlassLock-overlay.gl-pi .gl-key.gl-pressed {
+  transform: none;
+}
+
+.MMM-GlassLock-overlay.gl-pi .gl-panel.gl-shake {
+  animation-duration: 0.3s;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -207,3 +207,14 @@ test("no valid PIN: lock is disabled rather than locking you out", () => {
   assert.ok(!m.locked);
   assert.equal(body.children.length, 0);
 });
+
+test("pi profile uses the static blur; live blur can be forced", () => {
+  const pi = setup({ performanceProfile: "pi" });
+  assert.ok(pi.body.classList.contains("gl-blur-static"));
+  assert.ok(pi.overlay.classList.contains("gl-static"));
+  pi.m.unlock();
+  assert.ok(!pi.body.classList.contains("gl-blur-static"));
+  const live = setup({ performanceProfile: "pi", blurMode: "live" });
+  assert.ok(!live.body.classList.contains("gl-blur-static"));
+  assert.ok(live.overlay.classList.contains("gl-live"));
+});

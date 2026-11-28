@@ -27,7 +27,9 @@ Module.register("MMM-GlassLock", {
     timeZone: null, // IANA zone; null uses the system zone
     title: "Enter PIN",
     showLockButton: true, // small glass "lock" button in the module's position
-    performanceProfile: "auto" // auto | pi | full ("pi" = lighter blur, no animation)
+    performanceProfile: "auto", // auto | pi | full ("pi" = static blur, no key animation)
+    blurMode: "auto" // auto | static | live. static blurs the mirror once (fast on a Pi);
+    // live uses backdrop-filter, which re-blurs the whole screen on every change. auto = static on "pi"
   },
 
   getStyles() {
@@ -48,6 +50,8 @@ Module.register("MMM-GlassLock", {
     this.refs = null;
     this.timers = { clock: null, idle: null, lockout: null, msg: null };
     this.profile = this._resolveProfile();
+    const bm = String(this.config.blurMode || "auto").toLowerCase();
+    this.blurMode = bm === "live" || bm === "static" ? bm : this.profile === "pi" ? "static" : "live";
     this.sendSocketNotification("GLASSLOCK_CONFIG", {
       pin: String(this.config.pin || ""),
       maxAttempts: this.config.maxAttempts,
@@ -128,6 +132,7 @@ Module.register("MMM-GlassLock", {
     if (!this.locked) Log.info(`[${this.name}] Locked (${reason})`);
     this.locked = true;
     document.body.classList.add("gl-locked");
+    if (this.blurMode === "static") document.body.classList.add("gl-blur-static");
     this.refs.overlay.classList.add("gl-show");
     this.refs.overlay.setAttribute("aria-hidden", "false");
     this._tickClock();
@@ -140,7 +145,7 @@ Module.register("MMM-GlassLock", {
     this.locked = false;
     this._clearEntry();
     this._message("");
-    document.body.classList.remove("gl-locked");
+    document.body.classList.remove("gl-locked", "gl-blur-static");
     this.refs.overlay.classList.remove("gl-show");
     this.refs.overlay.setAttribute("aria-hidden", "true");
     clearTimeout(this.timers.clock);
@@ -269,8 +274,10 @@ Module.register("MMM-GlassLock", {
     overlay.setAttribute("aria-label", "Mirror locked");
     overlay.setAttribute("aria-hidden", "true");
     if (this.profile === "pi") overlay.classList.add("gl-pi");
+    overlay.classList.add(this.blurMode === "static" ? "gl-static" : "gl-live");
     const blur = Math.max(0, Number(this.config.blur) || 0);
-    overlay.style.setProperty("--gl-blur", `${this.profile === "pi" ? Math.min(blur, 18) : blur}px`);
+    // On body so the static mode's region blur can read it too.
+    document.body.style.setProperty("--gl-blur", `${this.profile === "pi" ? Math.min(blur, 18) : blur}px`);
     overlay.style.setProperty("--gl-dim", String(Math.min(1, Math.max(0, Number(this.config.dim) || 0))));
     // The overlay covers the whole screen, so touches land on it, never on the modules below.
     // Events still bubble to window, so MMM-PresenceScreenControl keeps counting touches.
@@ -344,8 +351,9 @@ Module.register("MMM-GlassLock", {
   _resolveProfile() {
     const p = String(this.config.performanceProfile || "auto").toLowerCase();
     if (p === "pi" || p === "full") return p;
-    const ua = typeof navigator !== "undefined" ? navigator.userAgent || "" : "";
-    return /aarch64|armv7|arm64|raspberry/i.test(ua) ? "pi" : "full";
+    const nav = typeof navigator !== "undefined" ? navigator : {};
+    const hint = `${nav.userAgent || ""} ${nav.platform || ""}`;
+    return /aarch64|armv7|armv8|arm64|raspberry|linux arm/i.test(hint) ? "pi" : "full";
   },
 
   _lockSvg() {
