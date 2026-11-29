@@ -133,6 +133,9 @@ cd /opt/mm/mounts/modules/MMM-GlassLock
 git pull
 docker restart mm
 ```
+## Credits
+
+This module was largely developed by Claude Opus
 
 ## Development
 
